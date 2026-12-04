@@ -1,0 +1,550 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>Astro & timelapse — Sony A7 III</title>
+
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Astro A7 III" />
+  <meta name="theme-color" content="#0d0f12" />
+
+  <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png" />
+  <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png" />
+  <link rel="manifest" href="manifest.json" />
+
+  <style>
+    /* Palette normale (bleu nuit + orange Sony) et palette « vision nocturne » (tout en rouge sombre). */
+    :root {
+      --bg: #0d0f12;
+      --card: #181c22;
+      --card-2: #20252e;
+      --border: #2a303c;
+      --text: #f3f4f6;
+      --muted: #9ca3af;
+      --dim: #6b7280;
+      --accent: #ff6b00;
+      --accent-dim: rgba(255, 107, 0, 0.16);
+      --accent-line: rgba(255, 107, 0, 0.4);
+      --warn: #f59e0b;
+      --ok: #10b981;
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", sans-serif;
+      --font-mono: ui-monospace, "SF Mono", Menlo, monospace;
+    }
+
+    html.night {
+      --bg: #000000;
+      --card: #0d0000;
+      --card-2: #140000;
+      --border: #2a0505;
+      --text: #c8190f;
+      --muted: #8a1209;
+      --dim: #5e0c06;
+      --accent: #e0200f;
+      --accent-dim: rgba(224, 32, 15, 0.12);
+      --accent-line: rgba(224, 32, 15, 0.35);
+      --warn: #c8190f;
+      --ok: #a3150c;
+    }
+
+    * { -webkit-tap-highlight-color: transparent; box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+      overscroll-behavior-y: none;
+      min-height: 100vh;
+    }
+
+    body { padding-bottom: calc(env(safe-area-inset-bottom) + 84px); }
+
+    button { font-family: inherit; cursor: pointer; border: none; background: none; color: inherit; touch-action: manipulation; }
+    button:active { transform: scale(0.97); }
+    .hidden { display: none !important; }
+
+    /* En-tête */
+    .app-header {
+      position: sticky; top: 0; z-index: 30;
+      background: color-mix(in srgb, var(--bg) 92%, transparent);
+      -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
+      border-bottom: 1px solid var(--border);
+      padding: calc(env(safe-area-inset-top) + 10px) 16px 10px;
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    }
+    .header-left { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .badge {
+      padding: 3px 8px; border-radius: 6px; background: var(--accent); color: #fff;
+      font-family: var(--font-mono); font-weight: 700; font-size: 12px; letter-spacing: 0.04em; flex-shrink: 0;
+    }
+    html.night .badge { color: #000; }
+    .app-title { font-size: 16px; font-weight: 700; letter-spacing: -0.01em; white-space: nowrap; }
+    .header-right { display: flex; align-items: center; gap: 6px; }
+
+    .pill {
+      display: inline-flex; align-items: center; gap: 5px; padding: 5px 9px; border-radius: 999px;
+      font-size: 11px; font-weight: 600; background: var(--card); border: 1px solid var(--border); color: var(--muted);
+    }
+    .pill .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--warn); }
+    .pill.ready .dot { background: var(--ok); }
+
+    .icon-btn {
+      width: 38px; height: 38px; border-radius: 12px; background: var(--card); border: 1px solid var(--border);
+      display: inline-flex; align-items: center; justify-content: center; color: var(--muted);
+    }
+    .icon-btn.on { background: var(--accent-dim); border-color: var(--accent-line); color: var(--accent); }
+
+    /* Contenu */
+    main { max-width: 520px; margin: 0 auto; padding: 14px 16px 0; display: flex; flex-direction: column; gap: 14px; }
+
+    .intro { font-size: 13px; line-height: 1.5; color: var(--muted); }
+    .intro strong { color: var(--text); }
+
+    /* Bandeau des réglages clés */
+    .hero {
+      background: var(--card); border: 1px solid var(--accent-line); border-radius: 18px; padding: 14px;
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px;
+    }
+    .hero-box { background: var(--bg); border: 1px solid var(--border); border-radius: 12px; padding: 10px 8px; text-align: center; }
+    .hero-label { display: block; font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); }
+    .hero-val { display: block; margin-top: 4px; font-family: var(--font-mono); font-size: 22px; font-weight: 800; color: var(--accent); }
+    .hero-note { grid-column: 1 / -1; font-size: 12px; line-height: 1.45; color: var(--muted); }
+    .hero-note strong { color: var(--text); }
+
+    /* Groupe de réglages */
+    .group { background: var(--card); border: 1px solid var(--border); border-radius: 18px; overflow: hidden; }
+    .group-head {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      padding: 12px 14px; border-bottom: 1px solid var(--border); background: var(--card-2);
+    }
+    .group-title { font-size: 12px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.06em; color: var(--accent); }
+    .group-sub { font-size: 11px; color: var(--muted); text-align: right; }
+
+    .row { padding: 12px 14px; border-bottom: 1px solid var(--border); display: flex; flex-direction: column; gap: 5px; }
+    .row:last-child { border-bottom: none; }
+    .row-top { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+    .row-name { font-size: 15px; font-weight: 700; }
+    .row-val {
+      flex-shrink: 0; font-family: var(--font-mono); font-size: 14px; font-weight: 800; color: var(--accent);
+      background: var(--accent-dim); border: 1px solid var(--accent-line); border-radius: 8px; padding: 3px 8px;
+    }
+    .row-val.neutral { color: var(--muted); background: transparent; border-color: var(--border); }
+    .path { font-family: var(--font-mono); font-size: 11.5px; color: var(--muted); line-height: 1.45; }
+    .path b { color: var(--text); font-weight: 700; }
+    .why { font-size: 12.5px; line-height: 1.45; color: var(--muted); }
+
+    /* Étapes numérotées (mise au point, déclenchement) */
+    .step { display: flex; gap: 12px; padding: 12px 14px; border-bottom: 1px solid var(--border); }
+    .step:last-child { border-bottom: none; }
+    .step-num {
+      width: 24px; height: 24px; border-radius: 50%; background: var(--accent); color: #fff; flex-shrink: 0;
+      font-family: var(--font-mono); font-size: 12px; font-weight: 800; display: flex; align-items: center; justify-content: center;
+    }
+    html.night .step-num { color: #000; }
+    .step-text { font-size: 13.5px; line-height: 1.5; }
+    .step-text .path { display: block; margin-top: 3px; }
+
+    .note {
+      font-size: 12.5px; line-height: 1.5; color: var(--muted);
+      border: 1px dashed var(--border); border-radius: 14px; padding: 12px 14px;
+    }
+    .note strong { color: var(--text); }
+
+    /* Navigation basse */
+    .bottom-nav {
+      position: fixed; bottom: 0; left: 0; right: 0; z-index: 30;
+      background: color-mix(in srgb, var(--bg) 94%, transparent);
+      -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
+      border-top: 1px solid var(--border);
+      padding: 8px 12px calc(env(safe-area-inset-bottom) + 8px);
+    }
+    .nav-inner { max-width: 520px; margin: 0 auto; display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+    .nav-btn {
+      min-height: 52px; border-radius: 14px; border: 1px solid transparent;
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+      font-size: 11.5px; font-weight: 600; color: var(--muted);
+    }
+    .nav-btn.active { background: var(--accent-dim); color: var(--accent); border-color: var(--accent-line); font-weight: 700; }
+
+    /* Modale d'installation */
+    .modal {
+      position: fixed; inset: 0; z-index: 50; background: rgba(0, 0, 0, 0.82);
+      display: flex; align-items: flex-end; justify-content: center;
+      padding: 16px; padding-bottom: calc(env(safe-area-inset-bottom) + 16px);
+    }
+    .modal-panel {
+      background: var(--card); border: 1px solid var(--border); border-radius: 22px; max-width: 440px; width: 100%;
+      padding: 18px; display: flex; flex-direction: column; gap: 12px;
+    }
+    .modal-panel h3 { font-size: 16px; font-weight: 800; }
+    .modal-panel p { font-size: 13px; line-height: 1.5; color: var(--muted); }
+    .modal-panel p strong { color: var(--text); }
+    .btn-primary {
+      min-height: 48px; border-radius: 14px; background: var(--accent); color: #fff; font-weight: 700; font-size: 15px;
+    }
+    html.night .btn-primary { color: #000; }
+  </style>
+</head>
+<body>
+
+  <header class="app-header">
+    <div class="header-left">
+      <span class="badge">α7 III</span>
+      <h1 class="app-title">Astro</h1>
+    </div>
+    <div class="header-right">
+      <div id="offline-pill" class="pill" title="État du cache hors-ligne">
+        <span class="dot"></span><span id="offline-text">Cache…</span>
+      </div>
+      <button id="btn-night" type="button" class="icon-btn" aria-label="Vision nocturne (écran rouge)" aria-pressed="false" title="Vision nocturne">
+        <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M20.4 14.5A8.5 8.5 0 019.5 3.6a8.5 8.5 0 1010.9 10.9z" />
+        </svg>
+      </button>
+      <button id="btn-install" type="button" class="icon-btn" aria-label="Installer sur l'écran d'accueil" title="Icône iOS">
+        <svg width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M12 4v12m0-12L8 8m4-4l4 4" />
+        </svg>
+      </button>
+    </div>
+  </header>
+
+  <main>
+
+    <!-- ======================================================= -->
+    <!-- ONGLET 1 : PRÉPARER (une fois, dans le fourgon)         -->
+    <!-- ======================================================= -->
+    <section id="tab-prep" class="tab" style="display:flex;flex-direction:column;gap:14px;">
+      <p class="intro">À régler <strong>une fois, dans le fourgon</strong>, avant de sortir le trépied. Ces réglages restent en mémoire et servent à la photo du ciel comme au timelapse.</p>
+
+      <div class="group">
+        <div class="group-head">
+          <span class="group-title">Objectif 24 mm GM</span>
+          <span class="group-sub">sur le fût</span>
+        </div>
+        <div class="row">
+          <div class="row-top"><span class="row-name">Interrupteur AF/MF</span><span class="row-val">MF</span></div>
+        </div>
+        <div class="row">
+          <div class="row-top"><span class="row-name">Bague de diaphragme</span><span class="row-val">1.4</span></div>
+          <p class="why">Toujours pleine ouverture.</p>
+        </div>
+      </div>
+
+      <div class="group">
+        <div class="group-head">
+          <span class="group-title">Réglages de prise de vue1</span>
+          <span class="group-sub">MENU · onglet appareil photo 1</span>
+        </div>
+        <div class="row">
+          <div class="row-top"><span class="row-name">Format fichier</span><span class="row-val">RAW</span></div>
+          <p class="path">MENU › Réglages de prise de vue1 › <b>Format fichier</b></p>
+        </div>
+        <div class="row">
+          <div class="row-top"><span class="row-name">Type fichier RAW</span><span class="row-val">Non compressé</span></div>
+          <p class="path">MENU › Réglages de prise de vue1 › <b>Type fichier RAW</b></p>
+        </div>
+        <div class="row">
+          <div class="row-top"><span class="row-name">RB Pose longue</span><span class="row-val">OFF</span></div>
+          <p class="path">MENU › Réglages de prise de vue1 › <b>RB Pose longue</b></p>
+          <p class="why">Sur ON, chaque pose de 8 s est suivie de 8 s de pose noire : temps perdu, et trous dans un timelapse.</p>
+        </div>
+        <div class="row">
+          <div class="row-top"><span class="row-name">Mode mise au point</span><span class="row-val">MaP manuelle</span></div>
+          <p class="path">MENU › Réglages de prise de vue1 › <b>Mode mise au point</b></p>
+        </div>
+        <div class="row">
+          <div class="row-top"><span class="row-name">Aide MF</span><span class="row-val">ON</span></div>
+          <p class="path">MENU › Réglages de prise de vue1 › <b>Aide MF</b></p>
+          <p class="why">La loupe s'ouvre toute seule dès que tu tournes la bague de mise au point.</p>
+        </div>
+        <div class="row">
+          <div class="row-top"><span class="row-name">Tmps gross. m. au p.</span><span class="row-val">Aucune limite</span></div>
+          <p class="path">MENU › Réglages de prise de vue1 › <b>Tmps gross. m. au p.</b></p>
+          <p class="why">La loupe reste ouverte le temps de faire le point sur une étoile.</p>
+        </div>
+        <div class="row">
+          <div class="row-top"><span class="row-name">Bal. des blancs</span><span class="row-val">Temp./Filtre C. · 3900 K</span></div>
+          <p class="path">MENU › Réglages de prise de vue1 › <b>Bal. des blancs</b> › Temp./Filtre C.</p>
+          <p class="why">Fixe, pour que la couleur du ciel ne change pas d'une image à l'autre dans un timelapse.</p>
+        </div>
+        <div class="row">
+          <div class="row-top"><span class="row-name">Profil d'image</span><span class="row-val">OFF</span></div>
+          <p class="path">MENU › Réglages de prise de vue1 › <b>Profil d'image</b></p>
+        </div>
+      </div>
+
+      <div class="group">
+        <div class="group-head">
+          <span class="group-title">Réglages de prise de vue2</span>
+          <span class="group-sub">MENU · onglet appareil photo 2</span>
+        </div>
+        <div class="row">
+          <div class="row-top"><span class="row-name">SteadyShot</span><span class="row-val">OFF</span></div>
+          <p class="path">MENU › Réglages de prise de vue2 › <b>SteadyShot</b></p>
+          <p class="why">Sur trépied, la stabilisation peut créer du flou en pose longue.</p>
+        </div>
+        <div class="row">
+          <div class="row-top"><span class="row-name">Signal sonore</span><span class="row-val">OFF</span></div>
+          <p class="path">MENU › Réglages de prise de vue2 › <b>Signal sonore</b></p>
+        </div>
+        <div class="row">
+          <div class="row-top"><span class="row-name">Touche perso</span><span class="row-val">Vérificat. lumineuse</span></div>
+          <p class="path">MENU › Réglages de prise de vue2 › <b>Touche perso</b> (image fixe) › Bout. personnalisé 4 › <b>Vérificat. lumineuse</b></p>
+          <p class="why">Le bouton C4 (la poubelle) éclaircit fortement l'écran pour cadrer dans le noir. Ça remplace la fonction actuelle de C4 en prise de vue. Vérificat. lumineuse ne marche qu'en mise au point manuelle.</p>
+        </div>
+      </div>
+
+      <div class="group">
+        <div class="group-head">
+          <span class="group-title">Réglage</span>
+          <span class="group-sub">MENU · onglet valise</span>
+        </div>
+        <div class="row">
+          <div class="row-top"><span class="row-name">Luminosité d'écran</span><span class="row-val">Manuel · −2</span></div>
+          <p class="path">MENU › Réglage › <b>Luminosité d'écran</b></p>
+          <p class="why">Garde tes yeux habitués au noir et économise la batterie.</p>
+        </div>
+        <div class="row">
+          <div class="row-top"><span class="row-name">Qualité d'affichage</span><span class="row-val">Standard</span></div>
+          <p class="path">MENU › Réglage › <b>Qualité d'affichage</b></p>
+        </div>
+        <div class="row">
+          <div class="row-top"><span class="row-name">Formater</span><span class="row-val neutral">avant la session</span></div>
+          <p class="path">MENU › Réglage › <b>Formater</b></p>
+          <p class="why">Après avoir vidé la carte sur l'ordinateur ou le disque : un timelapse remplit vite la carte en RAW non compressé.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======================================================= -->
+    <!-- ONGLET 2 : PHOTO DU CIEL                                 -->
+    <!-- ======================================================= -->
+    <section id="tab-photo" class="tab hidden" style="flex-direction:column;gap:14px;">
+      <div class="hero">
+        <div class="hero-box"><span class="hero-label">Ouverture</span><span class="hero-val">f/1.4</span></div>
+        <div class="hero-box"><span class="hero-label">Vitesse</span><span class="hero-val">8"</span></div>
+        <div class="hero-box"><span class="hero-label">ISO</span><span class="hero-val">3200</span></div>
+        <p class="hero-note">
+          <strong>8 secondes maximum.</strong> Au-delà, les étoiles s'allongent en petits traits sur le capteur de 24 Mpx de l'A7 III : la limite calculée (règle NPF) est de 9,4 s à 24 mm et f/1.4, et le cran suivant de l'appareil, 10", la dépasse.
+        </p>
+      </div>
+
+      <div class="group">
+        <div class="group-head">
+          <span class="group-title">Sur l'appareil</span>
+          <span class="group-sub">sur le trépied</span>
+        </div>
+        <div class="row">
+          <div class="row-top"><span class="row-name">Molette de mode</span><span class="row-val">M</span></div>
+        </div>
+        <div class="row">
+          <div class="row-top"><span class="row-name">Vitesse d'obturation</span><span class="row-val">8"</span></div>
+        </div>
+        <div class="row">
+          <div class="row-top"><span class="row-name">ISO</span><span class="row-val">3200</span></div>
+          <p class="why">1600 si la lune éclaire le paysage.</p>
+        </div>
+        <div class="row">
+          <div class="row-top"><span class="row-name">Entraînement</span><span class="row-val">Retardateur · 2 s</span></div>
+          <p class="path">MENU › Réglages de prise de vue1 › <b>Entraînement</b> › Retardateur</p>
+          <p class="why">Le trépied a le temps de se stabiliser après l'appui sur le déclencheur.</p>
+        </div>
+      </div>
+
+      <div class="group">
+        <div class="group-head">
+          <span class="group-title">Cadrer et faire le point</span>
+          <span class="group-sub">dans le noir</span>
+        </div>
+        <div class="step">
+          <span class="step-num">1</span>
+          <p class="step-text">Appuie sur <strong>C4</strong> (la poubelle) : <strong>Vérificat. lumineuse</strong> éclaircit l'écran. Cadre, puis appuie à nouveau sur C4 pour revenir à l'affichage normal.</p>
+        </div>
+        <div class="step">
+          <span class="step-num">2</span>
+          <p class="step-text">Vise l'étoile la plus brillante (ou une planète) et place-la au centre de l'écran.</p>
+        </div>
+        <div class="step">
+          <span class="step-num">3</span>
+          <p class="step-text">Tourne la <strong>bague de mise au point</strong> : la loupe s'ouvre toute seule (Aide MF). Appuie sur la touche centrale pour grossir au maximum.</p>
+        </div>
+        <div class="step">
+          <span class="step-num">4</span>
+          <p class="step-text">Tourne lentement jusqu'à ce que l'étoile soit <strong>le point le plus petit et le plus net</strong>. Dépasse un peu, puis reviens : ne te fie pas à la butée de l'infini.</p>
+        </div>
+        <div class="step">
+          <span class="step-num">5</span>
+          <p class="step-text">Ne touche plus à la bague. Recadre si besoin, puis déclenche : le retardateur de 2 s fait le reste.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======================================================= -->
+    <!-- ONGLET 3 : TIMELAPSE                                     -->
+    <!-- ======================================================= -->
+    <section id="tab-timelapse" class="tab hidden" style="flex-direction:column;gap:14px;">
+      <div class="hero">
+        <div class="hero-box"><span class="hero-label">Ouverture</span><span class="hero-val">f/1.4</span></div>
+        <div class="hero-box"><span class="hero-label">Vitesse</span><span class="hero-val">8"</span></div>
+        <div class="hero-box"><span class="hero-label">ISO</span><span class="hero-val">3200</span></div>
+        <p class="hero-note">Mêmes réglages que la photo du ciel : <strong>M, 8", ISO 3200</strong>. Fais d'abord le point comme dans l'onglet Photo, puis règle la fonction intervalle ci-dessous.</p>
+      </div>
+
+      <div class="group">
+        <div class="group-head">
+          <span class="group-title">Fnct pdv intervall.</span>
+          <span class="group-sub">firmware 3.00 et plus</span>
+        </div>
+        <div class="row">
+          <p class="path">MENU › Réglages de prise de vue1 › <b>Fnct pdv intervall.</b> ›</p>
+        </div>
+        <div class="row">
+          <div class="row-top"><span class="row-name">Pr. de v. à intervalles</span><span class="row-val">ON</span></div>
+        </div>
+        <div class="row">
+          <div class="row-top"><span class="row-name">Tps démarr. de pdv</span><span class="row-val">5 s</span></div>
+          <p class="why">Délai entre l'appui sur le déclencheur et la première photo : le trépied se stabilise.</p>
+        </div>
+        <div class="row">
+          <div class="row-top"><span class="row-name">Intervalle pr. de vue</span><span class="row-val">10 s</span></div>
+          <p class="why">Compté du début d'une photo au début de la suivante : il doit dépasser la pose de 8 s, avec 2 s pour l'enregistrement.</p>
+        </div>
+        <div class="row">
+          <div class="row-top"><span class="row-name">Nombre prises de v.</span><span class="row-val neutral">au choix</span></div>
+          <p class="why">De 1 à 9999.</p>
+        </div>
+        <div class="row">
+          <div class="row-top"><span class="row-name">Sensibilité Suivi AE</span><span class="row-val neutral">sans effet</span></div>
+          <p class="why">Ne joue qu'en exposition automatique. En M avec ISO fixe, l'exposition ne bouge pas.</p>
+        </div>
+        <div class="row">
+          <div class="row-top"><span class="row-name">Pdv silenc. intervall.</span><span class="row-val">ON</span></div>
+          <p class="why">Obturateur électronique : aucune vibration et aucune usure de l'obturateur mécanique sur des centaines de vues.</p>
+        </div>
+        <div class="row">
+          <div class="row-top"><span class="row-name">Priorité intervall. pdv</span><span class="row-val neutral">sans effet</span></div>
+          <p class="why">Ne joue qu'en Programme Auto ou Priorité ouverture.</p>
+        </div>
+      </div>
+
+      <div class="group">
+        <div class="group-head">
+          <span class="group-title">Pendant la prise</span>
+          <span class="group-sub">batterie</span>
+        </div>
+        <div class="row">
+          <div class="row-top"><span class="row-name">H. début écon. éner.</span><span class="row-val">10 sec.</span></div>
+          <p class="path">MENU › Réglage › <b>H. début écon. éner.</b></p>
+          <p class="why">L'écran s'éteint vite pendant la série : la batterie dure plus longtemps. À remettre à ta valeur habituelle ensuite.</p>
+        </div>
+      </div>
+
+      <div class="note">
+        <strong>Lancer la série :</strong> une fois la fonction réglée, appuie sur le déclencheur. Le MENU n'est plus accessible tant que la prise de vue par intervalle tourne.
+      </div>
+    </section>
+
+  </main>
+
+  <nav class="bottom-nav">
+    <div class="nav-inner">
+      <button type="button" data-tab="prep" class="nav-btn active">
+        <svg width="21" height="21" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M10.3 4.3c.4-1.7 3-1.7 3.4 0a1.7 1.7 0 002.6 1.1c1.5-.9 3.3.8 2.4 2.4a1.7 1.7 0 001 2.5c1.8.5 1.8 3 0 3.5a1.7 1.7 0 00-1 2.5c.9 1.6-.9 3.3-2.4 2.4a1.7 1.7 0 00-2.6 1.1c-.4 1.7-3 1.7-3.4 0a1.7 1.7 0 00-2.6-1.1c-1.5.9-3.3-.8-2.4-2.4a1.7 1.7 0 00-1-2.5c-1.8-.5-1.8-3 0-3.5a1.7 1.7 0 001-2.5c-.9-1.6.9-3.3 2.4-2.4a1.7 1.7 0 002.6-1.1z" />
+          <circle cx="12" cy="12" r="3" />
+        </svg>
+        <span>Préparer</span>
+      </button>
+      <button type="button" data-tab="photo" class="nav-btn">
+        <svg width="21" height="21" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 3l1.9 5.8H20l-4.9 3.6 1.9 5.8L12 14.6l-5 3.6 1.9-5.8L4 8.8h6.1z" />
+        </svg>
+        <span>Photo du ciel</span>
+      </button>
+      <button type="button" data-tab="timelapse" class="nav-btn">
+        <svg width="21" height="21" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <circle cx="12" cy="12" r="9" />
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 7v5l3 2" />
+        </svg>
+        <span>Timelapse</span>
+      </button>
+    </div>
+  </nav>
+
+  <div id="install-modal" class="modal hidden">
+    <div class="modal-panel">
+      <h3>Icône sur ton iPhone</h3>
+      <p>Ouvre cette page dans <strong>Safari</strong> avec du réseau, puis <strong>•••</strong> → <strong>Partager</strong> → <strong>« Sur l'écran d'accueil »</strong>, avec <strong>Ouvrir comme app web</strong> activé → <strong>Ajouter</strong>.</p>
+      <p>Quand la pastille en haut affiche <strong>Hors-ligne · v…</strong>, l'icône marche sans réseau, en pleine montagne.</p>
+      <button id="btn-close-install" type="button" class="btn-primary">Compris</button>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      const APP_VERSION = 'v1';
+
+      // Hors-ligne : service worker propre à ce sous-dossier.
+      const pill = document.getElementById('offline-pill');
+      const pillText = document.getElementById('offline-text');
+      const setReady = (label) => { pill.classList.add('ready'); pillText.textContent = label; };
+
+      if (!location.protocol.startsWith('http')) {
+        setReady('Local · ' + APP_VERSION);
+      } else if (!('serviceWorker' in navigator)) {
+        pillText.textContent = 'Hors-ligne indispo';
+      } else {
+        navigator.serviceWorker.register('./sw.js', { scope: './', updateViaCache: 'none' })
+          .then(() => navigator.serviceWorker.ready)
+          .then(() => setReady('Hors-ligne · ' + APP_VERSION))
+          .catch(() => { pillText.textContent = 'Cache indisponible'; });
+      }
+
+      // Vision nocturne : mémorisée d'une ouverture à l'autre.
+      const root = document.documentElement;
+      const nightBtn = document.getElementById('btn-night');
+      const themeMeta = document.querySelector('meta[name="theme-color"]');
+      function applyNight(on) {
+        root.classList.toggle('night', on);
+        nightBtn.classList.toggle('on', on);
+        nightBtn.setAttribute('aria-pressed', String(on));
+        themeMeta.setAttribute('content', on ? '#000000' : '#0d0f12');
+        try { localStorage.setItem('a7iii_astro_night', on ? '1' : '0'); } catch (e) {}
+      }
+      let night = false;
+      try { night = localStorage.getItem('a7iii_astro_night') === '1'; } catch (e) {}
+      applyNight(night);
+      nightBtn.addEventListener('click', () => applyNight(!root.classList.contains('night')));
+
+      // Onglets.
+      const tabs = { prep: 'tab-prep', photo: 'tab-photo', timelapse: 'tab-timelapse' };
+      function showTab(name) {
+        Object.entries(tabs).forEach(([key, id]) => {
+          const el = document.getElementById(id);
+          el.classList.toggle('hidden', key !== name);
+          if (key === name) el.style.display = 'flex';
+        });
+        document.querySelectorAll('.nav-btn').forEach((b) => b.classList.toggle('active', b.dataset.tab === name));
+        window.scrollTo(0, 0);
+        try { localStorage.setItem('a7iii_astro_tab', name); } catch (e) {}
+      }
+      document.querySelectorAll('.nav-btn').forEach((b) => b.addEventListener('click', () => showTab(b.dataset.tab)));
+      let startTab = 'prep';
+      try { const t = localStorage.getItem('a7iii_astro_tab'); if (t && tabs[t]) startTab = t; } catch (e) {}
+      showTab(startTab);
+
+      // Modale d'installation.
+      const modal = document.getElementById('install-modal');
+      document.getElementById('btn-install').addEventListener('click', () => modal.classList.remove('hidden'));
+      document.getElementById('btn-close-install').addEventListener('click', () => modal.classList.add('hidden'));
+      modal.addEventListener('click', (e) => { if (e.target === modal) modal.classList.add('hidden'); });
+    })();
+  </script>
+</body>
+</html>
