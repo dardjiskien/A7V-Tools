@@ -339,6 +339,11 @@
           <span class="group-sub">sur le trépied</span>
         </div>
         <div class="row">
+          <div class="row-top"><span class="row-name">Pr. de v. à intervalles</span><span class="row-val">OFF</span></div>
+          <p class="path">MENU › Réglages de prise de vue1 › <b>Fnct pdv intervall.</b> › <b>Pr. de v. à intervalles</b></p>
+          <p class="why">À faire en premier : sur ON, le retardateur est bloqué.</p>
+        </div>
+        <div class="row">
           <div class="row-top"><span class="row-name">Molette de mode</span><span class="row-val">M</span></div>
         </div>
         <div class="row">
@@ -446,6 +451,10 @@
       <div class="note">
         <strong>Lancer la série :</strong> une fois la fonction réglée, appuie sur le déclencheur. Le MENU n'est plus accessible tant que la prise de vue par intervalle tourne.
       </div>
+
+      <div class="note">
+        <strong>Après la série :</strong> remets <strong>Pr. de v. à intervalles</strong> sur <strong>OFF</strong> (MENU › Réglages de prise de vue1 › Fnct pdv intervall.). Sinon, ta prochaine photo lancerait une nouvelle série, et le retardateur resterait bloqué.
+      </div>
     </section>
 
   </main>
@@ -488,7 +497,7 @@
     (function () {
       'use strict';
 
-      const APP_VERSION = 'v3';
+      const APP_VERSION = 'v4';
 
       // Hors-ligne : service worker propre à ce sous-dossier.
       const pill = document.getElementById('offline-pill');
