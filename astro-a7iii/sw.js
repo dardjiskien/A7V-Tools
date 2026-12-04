@@ -2,7 +2,7 @@
 // Incrémente CACHE_VERSION à chaque modification de index.html (et APP_VERSION dans index.html).
 // Le préfixe est propre à cette page : la page focus stacking a son propre cache sur le même site.
 const PREFIX = 'a7iii-astro-';
-const CACHE_VERSION = PREFIX + 'v1';
+const CACHE_VERSION = PREFIX + 'v2';
 const ASSETS = ['./', './index.html', './manifest.json', './apple-touch-icon.png', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', (event) => {
